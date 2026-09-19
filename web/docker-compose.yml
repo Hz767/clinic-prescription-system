@@ -1,0 +1,47 @@
+# 陈医生诊所处方系统 · Web 版 · Docker 编排（Phase 0 骨架）
+# 注意：以下密码/密钥为开发占位，生产环境必须通读 docs 并用环境变量/secret 覆盖。
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clinic-web-postgres
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic_dev_pw
+      POSTGRES_DB: clinic_web
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic_web"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../
+      dockerfile: web/backend/Dockerfile
+    container_name: clinic-web-backend
+    environment:
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=clinic_web;Username=clinic;Password=clinic_dev_pw"
+      Jwt__IssuerSigningKey: "DEV_ONLY_clinic_web_development_signing_key_0123456789"
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "5088:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../web/frontend
+      dockerfile: Dockerfile
+    container_name: clinic-web-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

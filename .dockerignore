@@ -1,0 +1,18 @@
+# Web 版 Docker 构建上下文过滤（仅作用于 context=仓库根 的构建）
+.git/
+**/bin/
+**/obj/
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+*.db
+*.db-shm
+*.db-wal
+secrets/
+Backups/
+*.log
+Pdf/
+testdata/
+tests/
+docs/llamacpp-test-report/

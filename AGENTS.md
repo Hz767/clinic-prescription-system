@@ -10,6 +10,14 @@
 - **数据库**：SQLite（WAL模式）
 - **架构**：Clean Architecture（5层）
 
+## Web 版（独立变形体）
+
+- Web 版在 `web/` 目录独立演进、独立部署，作为现有 WPF（`v1.3.0` 标签归档）系统的变形体。
+- 通过 ProjectReference 链接复用 `src/Clinic.Domain`、`src/Clinic.Application`、`src/Clinic.Shared` 内核，**不得复制内核源码，不得破坏存量 `src/` 与 `src/Clinic.Presentation`**。
+- Web 后端宿主 `web/backend/src/Clinic.Api`（ASP.NET Core + JWT），前端 `web/frontend`（React + TS + Vite + Ant Design）。
+- 内核改动必须在 `Clinic.sln` 与 `web/backend/Clinic.Web.sln` **两个解决方案中都编译通过**；内核单元测试在两边都跑，防止 Web 改造破坏存量。
+- 完整改造方案见 `docs/web-rewrite-plan.md`；Web 开发说明见 `web/README.md`。
+
 ## 关键路径
 
 | 项目 | 路径 |

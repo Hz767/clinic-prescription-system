@@ -1,0 +1,12 @@
+# Web 版后端构建产物
+backend/**/bin/
+backend/**/obj/
+
+# Web 版密钥（严禁提交）
+backend/src/Clinic.Api/secrets/
+*.key
+*.pem
+
+# 前端构建产物（由 frontend/.gitignore 进一步覆盖）
+frontend/node_modules/
+frontend/dist/
