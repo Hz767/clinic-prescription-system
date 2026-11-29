@@ -589,10 +589,10 @@
       "clinic.api": {
         "type": "Project",
         "dependencies": {
-          "Clinic.Application": "[1.3.0, )",
-          "Clinic.Domain": "[1.3.0, )",
-          "Clinic.Infrastructure.Web": "[1.3.0, )",
-          "Clinic.Shared": "[1.3.0, )",
+          "Clinic.Application": "[1.4.0, )",
+          "Clinic.Domain": "[1.4.0, )",
+          "Clinic.Infrastructure.Web": "[1.4.0, )",
+          "Clinic.Shared": "[1.4.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[9.0.10, )",
           "Microsoft.AspNetCore.OpenApi": "[9.0.11, )",
           "Microsoft.EntityFrameworkCore": "[9.0.4, )",
@@ -602,8 +602,8 @@
       "clinic.application": {
         "type": "Project",
         "dependencies": {
-          "Clinic.Domain": "[1.3.0, )",
-          "Clinic.Shared": "[1.3.0, )",
+          "Clinic.Domain": "[1.4.0, )",
+          "Clinic.Shared": "[1.4.0, )",
           "FluentValidation": "[12.1.1, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[9.0.10, )",
           "Microsoft.Extensions.Logging.Abstractions": "[9.0.10, )"
@@ -612,15 +612,15 @@
       "clinic.domain": {
         "type": "Project",
         "dependencies": {
-          "Clinic.Shared": "[1.3.0, )"
+          "Clinic.Shared": "[1.4.0, )"
         }
       },
       "clinic.infrastructure.web": {
         "type": "Project",
         "dependencies": {
-          "Clinic.Application": "[1.3.0, )",
-          "Clinic.Domain": "[1.3.0, )",
-          "Clinic.Shared": "[1.3.0, )",
+          "Clinic.Application": "[1.4.0, )",
+          "Clinic.Domain": "[1.4.0, )",
+          "Clinic.Shared": "[1.4.0, )",
           "Microsoft.Extensions.Configuration.Abstractions": "[9.0.10, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[9.0.10, )",
           "Microsoft.Extensions.Logging.Abstractions": "[9.0.10, )",

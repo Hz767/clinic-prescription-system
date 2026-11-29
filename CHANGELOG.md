@@ -4,6 +4,17 @@
 
 ---
 
+## [1.4.0] — 2026-11-30
+
+### 质量门禁全项通过（71/71，上线就绪度 100 分）
+
+- **测试补强**：前端引入 Vitest + jsdom（store 与请求拦截器用例）；门禁 TST-04 由“检查测试资产”升级为**实际执行** Web API 测试
+- **安全加固**：登录接口 10 次/分钟、AI 接口 20 次/分钟的限流；异常兜底改为 `IExceptionHandler` 统一映射 4xx/5xx；`AllowedHosts` 改为白名单并由 `ALLOWED_HOSTS` 注入；新增生产配置基线 `appsettings.Production.json`
+- **分层整改**：数据库引导下沉 `Clinic.Infrastructure`，表现层不再直接操作 DbContext；UI 提示统一走 `AppDialog`；消除 `async void` 与空 catch
+- **部署就绪**：后端容器增加健康检查；CI 覆盖双端构建、三类测试、覆盖率阈值、NuGet 漏洞扫描与 CodeQL；生成 `packages.lock.json` 锁定依赖
+- **依赖安全**：升级 SQLitePCLRaw 至 2.1.14（修复 GHSA-2m69-gcr7-jv3q），前端依赖 0 漏洞
+- **工程规范**：新增 `.editorconfig` 与构建期静态分析；版本统一为 1.4.0
+
 ## [1.3.0] — 2026-09-16
 
 ### 质量门禁整改（9 项重大缺陷清零）
