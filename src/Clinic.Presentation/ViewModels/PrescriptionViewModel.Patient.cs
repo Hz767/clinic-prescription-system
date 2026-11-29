@@ -107,7 +107,9 @@ public partial class PrescriptionViewModel
             if (SelectedPatient is not null || string.IsNullOrWhiteSpace(PatientPhone))
                 return null;
             var digits = new string(PatientPhone.Where(char.IsDigit).ToArray());
-            if (digits.Length != 11 || !digits.StartsWith("1") || digits[1] < '3' || digits[1] > '9')
+            if (digits.Length != 11 ||
+                !digits.StartsWith('1') ||
+                digits[1] < '3' || digits[1] > '9')
                 return "手机号格式不正确";
             return null;
         }

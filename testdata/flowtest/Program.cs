@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // 诊所处方系统 · 全业务流程测试驱动（模拟人工操作序列）
 // 说明：
 //   - 不使用任何 SQL 直改数据，全部通过系统服务层（人工操作对应的业务入口）执行
@@ -62,7 +62,7 @@ public static class Program
                 await MigrateP0P1Async(db);
                 var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
                 var enc = scope.ServiceProvider.GetRequiredService<IEncryptionService>();
-                await DbSeeder.SeedAsync(db, hasher, enc);
+                await DbSeeder.SeedAsync(db, hasher, enc, "admin123");
             }
 
             // ──────────────────────────────────────────────

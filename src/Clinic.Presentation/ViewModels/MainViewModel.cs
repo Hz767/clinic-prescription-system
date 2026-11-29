@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using Clinic.Application.Interfaces;
@@ -179,8 +179,8 @@ public partial class MainViewModel : ViewModelBase
         vm.NavigateToBillingRequested += OnDashboardNavigateToBilling;
         vm.NavigateToInventoryRequested -= OnDashboardNavigateToInventory;
         vm.NavigateToInventoryRequested += OnDashboardNavigateToInventory;
-        vm.NavigateToPendingHandleRequested -= OnDashboardNavigateToPendingHandle;
-        vm.NavigateToPendingHandleRequested += OnDashboardNavigateToPendingHandle;
+        vm.NavigateToPendingHandleRequested -= OnDashboardNavigateToPendingHandleHandler;
+        vm.NavigateToPendingHandleRequested += OnDashboardNavigateToPendingHandleHandler;
         CurrentViewModel = vm;
         CurrentNavKey = "Dashboard";
         _ = vm.LoadDataCommand.ExecuteAsync(null);
@@ -192,7 +192,10 @@ public partial class MainViewModel : ViewModelBase
     private void OnDashboardNavigateToInventory() => NavigateToInventory();
 
     /// <summary>从首页待办队列跳到收费页办理指定处方（按状态预填审核/收费/发药区）</summary>
-    private async void OnDashboardNavigateToPendingHandle(Clinic.Application.DTOs.PrescriptionHistoryDto prescription)
+    private void OnDashboardNavigateToPendingHandleHandler(Clinic.Application.DTOs.PrescriptionHistoryDto prescription) =>
+        _ = RunGuardedAsync(() => NavigateToPendingHandleAsync(prescription), "打开待办处方失败");
+
+    private async Task NavigateToPendingHandleAsync(Clinic.Application.DTOs.PrescriptionHistoryDto prescription)
     {
         var billingVm = _services.GetRequiredService<BillingViewModel>();
         CurrentViewModel = billingVm;
@@ -221,8 +224,8 @@ public partial class MainViewModel : ViewModelBase
         {
             var vm = _services.GetRequiredService<PrescriptionViewModel>();
             // 订阅导航到收费的事件（每次创建新 VM 时订阅）
-            vm.NavigateToBillingRequested -= OnNavigateToBillingRequested;
-            vm.NavigateToBillingRequested += OnNavigateToBillingRequested;
+            vm.NavigateToBillingRequested -= OnNavigateToBillingRequestedHandler;
+            vm.NavigateToBillingRequested += OnNavigateToBillingRequestedHandler;
             CurrentViewModel = vm;
             CurrentNavKey = "Prescription";
         }
@@ -236,12 +239,29 @@ public partial class MainViewModel : ViewModelBase
     private bool CanNavigateToPrescription() => CanPrescribe;
 
     /// <summary>从处方页面跳转到收费页面，并预填处方ID</summary>
-    private async void OnNavigateToBillingRequested(long prescriptionId)
+    private void OnNavigateToBillingRequestedHandler(long prescriptionId) =>
+        _ = RunGuardedAsync(() => NavigateToBillingAsync(prescriptionId), "打开收费页失败");
+
+    private async Task NavigateToBillingAsync(long prescriptionId)
     {
         var billingVm = _services.GetRequiredService<BillingViewModel>();
         CurrentViewModel = billingVm;
         CurrentNavKey = "Billing";
         await billingVm.SetPendingPrescription(prescriptionId);
+    }
+
+    /// <summary>执行事件触发的异步逻辑：异常统一记录到日志与状态栏，避免异步方法异常逃逸。</summary>
+    private async Task RunGuardedAsync(Func<Task> action, string errorMessage)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "{Message}", errorMessage);
+            ErrorMessage = $"{errorMessage}：{ex.Message}";
+        }
     }
 
     [RelayCommand]
@@ -263,8 +283,8 @@ public partial class MainViewModel : ViewModelBase
     {
         var vm = _services.GetRequiredService<PrescriptionHistoryViewModel>();
         // 订阅导航到收费的事件（每次创建新 VM 时订阅）
-        vm.NavigateToBillingRequested -= OnNavigateToBillingRequested;
-        vm.NavigateToBillingRequested += OnNavigateToBillingRequested;
+        vm.NavigateToBillingRequested -= OnNavigateToBillingRequestedHandler;
+        vm.NavigateToBillingRequested += OnNavigateToBillingRequestedHandler;
         CurrentViewModel = vm;
         CurrentNavKey = "PrescriptionHistory";
     }
@@ -493,8 +513,8 @@ public partial class MainViewModel : ViewModelBase
                 vm.NavigateToBillingRequested += OnDashboardNavigateToBilling;
                 vm.NavigateToInventoryRequested -= OnDashboardNavigateToInventory;
                 vm.NavigateToInventoryRequested += OnDashboardNavigateToInventory;
-                vm.NavigateToPendingHandleRequested -= OnDashboardNavigateToPendingHandle;
-                vm.NavigateToPendingHandleRequested += OnDashboardNavigateToPendingHandle;
+                vm.NavigateToPendingHandleRequested -= OnDashboardNavigateToPendingHandleHandler;
+                vm.NavigateToPendingHandleRequested += OnDashboardNavigateToPendingHandleHandler;
                 CurrentViewModel = vm;
                 CurrentNavKey = "Dashboard";
                 _ = vm.LoadDataCommand.ExecuteAsync(null);
@@ -507,8 +527,8 @@ public partial class MainViewModel : ViewModelBase
                     try
                     {
                         var vm = _services.GetRequiredService<PrescriptionViewModel>();
-                        vm.NavigateToBillingRequested -= OnNavigateToBillingRequested;
-                        vm.NavigateToBillingRequested += OnNavigateToBillingRequested;
+                        vm.NavigateToBillingRequested -= OnNavigateToBillingRequestedHandler;
+                        vm.NavigateToBillingRequested += OnNavigateToBillingRequestedHandler;
                         CurrentViewModel = vm;
                         CurrentNavKey = "Prescription";
                     }

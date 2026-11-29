@@ -196,14 +196,13 @@ public static class DependencyInjection
         {
             Directory.CreateDirectory(persistDir);
             File.WriteAllBytes(Path.Combine(persistDir, "encryption.key"), newKey);
-            Console.WriteLine(
-                $"[Security] 已自动生成 AES-256 加密密钥并保存至 {Path.Combine(persistDir, "encryption.key")}。");
-        }
+            System.Diagnostics.Trace.TraceInformation(
+                "[Security] 已自动生成 AES-256 加密密钥并保存至 {0}。", Path.Combine(persistDir, "encryption.key"));        }
         catch
         {
             // 无法持久化时使用内存密钥（重启后失效，仅限开发调试）
-            Console.WriteLine(
-                "[Security] 警告：无法持久化加密密钥文件，每次启动将使用不同密钥，" +
+            System.Diagnostics.Trace.TraceWarning(
+                "[Security] 无法持久化加密密钥文件，每次启动将使用不同密钥，" +
                 "已加密的数据将无法解密。请配置 CLINIC_ENCRYPTION_KEY 环境变量或加密密钥文件。");
         }
         return newKey;
@@ -238,11 +237,12 @@ public static class DependencyInjection
         {
             Directory.CreateDirectory(persistDir);
             File.WriteAllText(Path.Combine(persistDir, "pepper.key"), newPepper);
-            Console.WriteLine($"[Security] 已自动生成 Pepper 并保存至 {Path.Combine(persistDir, "pepper.key")}。");
+            System.Diagnostics.Trace.TraceInformation(
+                "[Security] 已自动生成 Pepper 并保存至 {0}。", Path.Combine(persistDir, "pepper.key"));
         }
         catch
         {
-            Console.WriteLine("[Security] 警告：无法持久化 Pepper，仅本次运行有效。");
+            System.Diagnostics.Trace.TraceWarning("[Security] 无法持久化 Pepper，仅本次运行有效。");
         }
         return newPepper;
     }

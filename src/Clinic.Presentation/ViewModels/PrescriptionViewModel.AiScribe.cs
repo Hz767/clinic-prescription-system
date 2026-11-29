@@ -2,6 +2,7 @@ using System.Windows;
 using Clinic.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 
 namespace Clinic.Presentation.ViewModels;
 
@@ -13,6 +14,7 @@ public partial class PrescriptionViewModel
 {
     private IAiScribeClient? _aiScribeClient;
     private string? _currentScribeSessionId;
+    private bool _scribePollFailureLogged;
 
     /// <summary>AI问诊Agent是否可用</summary>
     [ObservableProperty]
@@ -88,7 +90,7 @@ public partial class PrescriptionViewModel
     {
         if (SelectedPatient == null)
         {
-            MessageBox.Show("请先选择患者", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowMessage("请先选择患者");
             return;
         }
 
@@ -109,8 +111,7 @@ public partial class PrescriptionViewModel
         {
             IsScribeRecording = false;
             IsBusy = false;
-            MessageBox.Show($"开始问诊失败：{ex.Message}\n\n请确认AI问诊Agent服务已启动。",
-                "AI问诊", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning($"开始问诊失败：{ex.Message}\n\n请确认AI问诊Agent服务已启动。", "AI问诊");
         }
     }
 
@@ -135,8 +136,7 @@ public partial class PrescriptionViewModel
 
             if (string.IsNullOrWhiteSpace(ScribeTranscript))
             {
-                MessageBox.Show("未识别到语音内容，请检查麦克风。", "AI问诊",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning("未识别到语音内容，请检查麦克风。", "AI问诊");
                 IsScribeProcessing = false;
                 IsBusy = false;
                 return;
@@ -161,8 +161,7 @@ public partial class PrescriptionViewModel
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"AI问诊处理失败：{ex.Message}", "AI问诊",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError($"AI问诊处理失败：{ex.Message}", "AI问诊");
         }
         finally
         {
@@ -183,8 +182,8 @@ public partial class PrescriptionViewModel
         if (!string.IsNullOrEmpty(AiDiagnosis))
             DiagnosisText = AiDiagnosis;
 
-        MessageBox.Show("AI病历内容已应用到处方表单（主诉、诊断）。\n现病史和治疗建议请在门诊病历中填写。",
-            "AI问诊", MessageBoxButton.OK, MessageBoxImage.Information);
+        AppDialog.ShowMessage(
+            "AI病历内容已应用到处方表单（主诉、诊断）。\n现病史和治疗建议请在门诊病历中填写。", "AI问诊");
     }
 
     /// <summary>更新录音时长</summary>
@@ -200,8 +199,18 @@ public partial class PrescriptionViewModel
                     if (status.Duration.HasValue)
                         ScribeDuration = status.Duration.Value;
                 }
+                _scribePollFailureLogged = false;
             }
-            catch { }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // 轮询失败多为 Agent 重启/网络抖动，属可恢复状态：只记一次日志后继续重试，
+                // 避免每秒刷屏，也不中断录音。
+                if (!_scribePollFailureLogged)
+                {
+                    _scribePollFailureLogged = true;
+                    App.Logger.LogWarning(ex, "问诊录音状态轮询失败，将持续重试");
+                }
+            }
             await Task.Delay(1000);
         }
     }

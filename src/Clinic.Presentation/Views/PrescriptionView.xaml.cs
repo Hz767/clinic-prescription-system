@@ -132,7 +132,7 @@ public partial class PrescriptionView : UserControl
     }
 
     /// <summary>处方明细 DataGrid 单元格编辑结束：重算数量/小计并持久化到数据库</summary>
-    private async void ItemsDataGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+    private void ItemsDataGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction != DataGridEditAction.Commit) return;
         if (e.Row.Item is not PrescriptionItemDto item) return;
@@ -141,13 +141,26 @@ public partial class PrescriptionView : UserControl
         // 判断是否是数量列被修改（数量列只重算金额，不重算数量）
         var isQtyColumn = e.Column?.Header?.ToString() == "数量";
 
-        // 等待绑定更新完成后再处理
-        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        // 事件处理器不能 async void：转入受保护的异步流程，异常写入状态栏
+        _ = CommitItemEditAsync(vm, item, isQtyColumn);
+    }
 
-        await vm.UpdateItemInlineAsync(item, isQtyColumn);
+    private async Task CommitItemEditAsync(PrescriptionViewModel vm, PrescriptionItemDto item, bool isQtyColumn)
+    {
+        try
+        {
+            // 等待绑定更新完成后再处理
+            await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
 
-        // 刷新 DataGrid 以显示更新后的 Qty 和 Subtotal
-        ItemsDataGrid.Items.Refresh();
+            await vm.UpdateItemInlineAsync(item, isQtyColumn);
+
+            // 刷新 DataGrid 以显示更新后的 Qty 和 Subtotal
+            ItemsDataGrid.Items.Refresh();
+        }
+        catch (Exception ex)
+        {
+            vm.ErrorMessage = $"保存明细失败：{ex.Message}";
+        }
     }
 
     /// <summary>

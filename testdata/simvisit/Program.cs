@@ -1,4 +1,4 @@
-// 诊所处方系统 · 二次测试：300 人次模拟就诊（覆盖各类型病例）
+﻿// 诊所处方系统 · 二次测试：300 人次模拟就诊（覆盖各类型病例）
 // ============================================================================
 // 目标：
 //   1) 用 300 名虚拟患者每人完成 1 次完整模拟就诊（开方→保存→审核→收费→发药），
@@ -104,7 +104,7 @@ public static class Program
             await db.Database.EnsureCreatedAsync();
             var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
             var enc = scope.ServiceProvider.GetRequiredService<IEncryptionService>();
-            await DbSeeder.SeedAsync(db, hasher, enc);
+            await DbSeeder.SeedAsync(db, hasher, enc, "admin123");
         }
 
         // 1. 导入药品目录 + 患者 + 初始库存

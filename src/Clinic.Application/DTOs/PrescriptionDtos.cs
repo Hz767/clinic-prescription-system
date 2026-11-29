@@ -104,7 +104,9 @@ public record PrescriptionDto(
     decimal? Temperature = null,
     int? SystolicBP = null,
     int? DiastolicBP = null,
-    int? HeartRate = null);
+    int? HeartRate = null,
+    /// <summary>诊疗费（总金额 = 药品明细金额 + 诊疗费）</summary>
+    decimal ConsultationFee = 0m);
 
 /// <summary>药品目录 DTO</summary>
 public record DrugDto(

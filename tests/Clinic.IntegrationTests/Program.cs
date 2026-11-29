@@ -952,7 +952,8 @@ public static class Program
         }
 
         provider.Dispose();
-        try { File.Delete(dbPath); } catch { }
+        try { File.Delete(dbPath); }
+        catch (IOException ex) { Console.WriteLine($"[Cleanup] 删除临时数据库失败：{ex.Message}"); }
     }
 
     private static void Assert(bool condition, string message)

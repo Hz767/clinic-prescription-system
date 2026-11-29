@@ -2,42 +2,137 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, master, 'release/*']
   pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '9.0.x'
+  NODE_VERSION: '22'
 
 jobs:
-  build-test:
-    name: Build & Test (Windows)
+  dotnet-build-test:
+    name: 后端构建与测试
     runs-on: windows-latest
-    timeout-minutes: 15
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET SDK
+      - name: 安装 .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Restore dependencies
-        run: dotnet restore Clinic.sln
+      - name: 还原依赖（锁定模式校验）
+        run: dotnet restore Clinic.sln --locked-mode
 
-      - name: Build (Release)
-        run: dotnet build Clinic.sln --configuration Release --no-restore
+      - name: 构建 WPF 解决方案
+        run: dotnet build Clinic.sln -c Release --no-restore
 
-      - name: Run unit tests
-        run: dotnet test tests/Clinic.UnitTests/Clinic.UnitTests.csproj --configuration Release --no-build --logger "trx;LogFileName=unit.trx"
+      - name: 构建 Web 解决方案
+        run: dotnet build web/backend/Clinic.Web.sln -c Release --no-restore
 
-      - name: Run integration tests
-        run: dotnet test tests/Clinic.IntegrationTests/Clinic.IntegrationTests.csproj --configuration Release --no-build --logger "trx;LogFileName=integration.trx"
+      - name: 单元测试 + 覆盖率
+        run: dotnet test tests/Clinic.UnitTests/Clinic.UnitTests.csproj -c Release --no-build --collect "XPlat Code Coverage" --results-directory artifacts/coverage
 
-      - name: Upload test results
+      - name: Web API 测试
+        run: dotnet test tests/Clinic.WebApiTests/Clinic.WebApiTests.csproj -c Release --nologo
+
+      - name: 端到端业务集成测试
+        run: dotnet run --project tests/Clinic.IntegrationTests/Clinic.IntegrationTests.csproj -c Release --no-build
+
+      - name: 覆盖率阈值校验（≥50%）
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem -Recurse artifacts/coverage -Filter coverage.cobertura.xml | Select-Object -First 1
+          if (-not $file) { throw '未生成覆盖率报告' }
+          [xml]$doc = Get-Content $file.FullName
+          $rate = [double]$doc.coverage.'line-rate'
+          Write-Host ("行覆盖率 {0:P1}" -f $rate)
+          if ($rate -lt 0.5) { throw "行覆盖率 $($rate) 低于阈值 50%" }
+
+      - name: NuGet 依赖漏洞扫描
+        run: dotnet list Clinic.sln package --vulnerable --include-transitive
+
+      - name: 上传测试与覆盖率产物
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: dotnet-test-results
           path: |
-            **/TestResults/*.trx
-          retention-days: 7
+            artifacts/coverage
+          if-no-files-found: ignore
+
+  frontend-build-test:
+    name: 前端构建与测试
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/frontend/package-lock.json
+
+      - name: 安装依赖（按锁文件）
+        run: npm ci
+
+      - name: 单元测试
+        run: npm run test
+
+      - name: 生产构建
+        run: npm run build
+
+      - name: 前端依赖漏洞扫描
+        run: npm audit --audit-level=high
+
+  quality-gate:
+    name: 质量门禁
+    runs-on: windows-latest
+    needs: [dotnet-build-test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: 运行上线就绪度门禁
+        run: dotnet run --project tools/Clinic.QualityGate/Clinic.QualityGate.csproj -c Release -- --output reports/quality-gate
+
+      - name: 上传门禁报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-report
+          path: reports/quality-gate
+
+  codeql-security:
+    name: CodeQL 安全扫描
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 初始化 CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp, javascript-typescript
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: 构建用于分析
+        run: dotnet build web/backend/Clinic.Web.sln -c Release
+
+      - name: 执行 CodeQL 分析
+        uses: github/codeql-action/analyze@v3

@@ -111,8 +111,8 @@ public class PrescriptionService : IPrescriptionService
         if (!validationResult.IsValid)
             throw new ValidationException(validationResult.Errors);
 
-        var now = _clock.Now;
-        var prescriptionNo = await GeneratePrescriptionNoAsync(now.Year, ct);
+        // 处方编号年份取“业务日历日”，避免 Web 端（UTC 入库）跨零点/跨年时落到上一年
+        var prescriptionNo = await GeneratePrescriptionNoAsync(_clock.BusinessToday.Year, ct);
 
         var prescription = new Prescription
         {
@@ -616,7 +616,7 @@ public class PrescriptionService : IPrescriptionService
     private async Task CheckStockAvailabilityAsync(
         IReadOnlyList<PrescriptionItem> items, long prescriptionId, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var today = _clock.BusinessToday;
 
         foreach (var item in items)
         {
@@ -1087,7 +1087,7 @@ public class PrescriptionService : IPrescriptionService
         CancellationToken ct)
     {
         var now = _clock.UtcNow;
-        var today = now.Date;
+        var today = _clock.BusinessToday;
 
         // P0 修复：使用全应用共享互斥锁保护库存扣减，防止并发导致超卖
         await InventoryLock.Instance.WaitAsync(ct);
@@ -1100,7 +1100,7 @@ public class PrescriptionService : IPrescriptionService
                     s => s.DrugId == item.DrugId && s.QtyRemaining > 0, ct);
 
                 // P2 领域规则：过期药品拦截——跳过已过期的批次
-                var validStocks = stocks.Where(b => b.ExpiryDate > DateOnly.FromDateTime(today)).ToList();
+                var validStocks = stocks.Where(b => b.ExpiryDate > today).ToList();
 
                 if (validStocks.Count == 0 && stocks.Count > 0)
                     throw new InvalidOperationException(
@@ -1378,7 +1378,7 @@ public class PrescriptionService : IPrescriptionService
         int? age = null;
         if (patient?.Dob is not null)
         {
-            var today = DateOnly.FromDateTime(_clock.Now);
+            var today = _clock.BusinessToday;
             age = today.Year - patient.Dob.Value.Year;
             if (patient.Dob.Value > today.AddYears(-age.Value)) age--;
         }
@@ -1491,7 +1491,8 @@ public class PrescriptionService : IPrescriptionService
             prescription.Temperature,
             prescription.SystolicBP,
             prescription.DiastolicBP,
-            prescription.HeartRate);
+            prescription.HeartRate,
+            prescription.ConsultationFee);
     }
 
     /// <summary>
@@ -1507,10 +1508,10 @@ public class PrescriptionService : IPrescriptionService
         var prescriptions = await _prescriptionRepo.GetAllAsync(ct);
 
         if (fromDate.HasValue)
-            prescriptions = prescriptions.Where(p => p.CreatedAt >= fromDate.Value).ToList();
+            prescriptions = prescriptions.Where(p => p.CreatedAt >= _clock.ToStorageTime(fromDate.Value)).ToList();
 
         if (toDate.HasValue)
-            prescriptions = prescriptions.Where(p => p.CreatedAt < toDate.Value.AddDays(1)).ToList();
+            prescriptions = prescriptions.Where(p => p.CreatedAt < _clock.ToStorageTime(toDate.Value.Date.AddDays(1))).ToList();
 
         if (prescriptions.Count == 0)
             return [];

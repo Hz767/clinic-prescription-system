@@ -14,7 +14,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const res = await login(values.username, values.password)
-      setAuth(res.token, values.username)
+      setAuth(res.token, res.user)
       void message.success('登录成功')
       navigate('/', { replace: true })
     } catch {

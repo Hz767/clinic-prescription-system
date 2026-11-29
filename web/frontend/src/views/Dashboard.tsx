@@ -9,7 +9,7 @@ interface PingData {
 }
 
 export default function Dashboard() {
-  const username = useAuthStore((s) => s.username)
+  const user = useAuthStore((s) => s.user)
   const [data, setData] = useState<PingData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -30,7 +30,9 @@ export default function Dashboard() {
                 <Tag color="green">在线 · {data.message}</Tag>
               </Descriptions.Item>
               <Descriptions.Item label="当前用户">{data.user}</Descriptions.Item>
-              <Descriptions.Item label="登录身份">{username}</Descriptions.Item>
+              <Descriptions.Item label="登录身份">
+                {user?.displayName ?? user?.username}
+              </Descriptions.Item>
             </Descriptions>
           ) : (
             <Empty description="后端未连通（请先启动 Clinic.Api）" />

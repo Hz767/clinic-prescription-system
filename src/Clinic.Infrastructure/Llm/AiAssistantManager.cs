@@ -348,7 +348,11 @@ public sealed class AiAssistantManager : IAiAssistantManager, IDisposable
                 return ((long)(mem.ullTotalPhys / 1024 / 1024), (long)(mem.ullAvailPhys / 1024 / 1024));
             }
         }
-        catch { }
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException or BadImageFormatException)
+        {
+            // 非 Windows 或受限环境没有 GlobalMemoryStatusEx，回退到 GC 内存信息（下方分支）
+            System.Diagnostics.Trace.TraceInformation("GlobalMemoryStatusEx 不可用：{0}", ex.Message);
+        }
         // 回退：使用 GC 内存信息（近似值）
         try
         {

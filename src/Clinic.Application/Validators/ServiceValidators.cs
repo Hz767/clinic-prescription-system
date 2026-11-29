@@ -1,3 +1,4 @@
+using Clinic.Domain.Interfaces;
 using FluentValidation;
 
 namespace Clinic.Application.Validators;
@@ -152,7 +153,7 @@ public class AddPrescriptionItemValidator : AbstractValidator<AddPrescriptionIte
 /// <summary>入库验证：药品 ID、批号、效期、数量校验</summary>
 public class StockInValidator : AbstractValidator<StockInRequest>
 {
-    public StockInValidator()
+    public StockInValidator(IClock clock)
     {
         RuleFor(x => x.DrugId)
             .GreaterThan(0).WithMessage("无效的药品 ID");
@@ -161,8 +162,9 @@ public class StockInValidator : AbstractValidator<StockInRequest>
             .NotEmpty().WithMessage("批号不能为空")
             .MaximumLength(50).WithMessage("批号不能超过 50 个字符");
 
+        // 效期必须晚于“业务今天”（Web 端按业务时区，避免服务器 UTC 时区跨零点放宽一天）
         RuleFor(x => x.ExpiryDate)
-            .GreaterThan(DateOnly.FromDateTime(DateTime.Today))
+            .GreaterThan(clock.BusinessToday)
             .WithMessage("药品已过期，效期必须晚于今天");
 
         RuleFor(x => x.Qty)

@@ -98,9 +98,18 @@ dotnet run --project src/Clinic.Presentation/Clinic.Presentation.csproj
 
 | 账户 | 密码 | 角色 |
 |------|------|------|
-| `admin` | `admin123` | 医生（Doctor） |
-| `nurse` | `admin123` | 护士（Nurse） |
-| `reader` | `admin123` | 只读（Readonly） |
+| `admin` | 见下 | 医生（Doctor） |
+| `nurse` | 见下 | 护士（Nurse） |
+| `reader` | 见下 | 只读（Readonly） |
+| `pharmacist` | 见下 | 药师（Pharmacist） |
+
+初始口令规则（已移除出厂弱口令）：
+
+- 若配置了 `Seed:InitialPassword`（Web 版环境变量 `Seed__InitialPassword`），使用该口令建户；
+- 未配置时，**仅在全新建库**时生成 20 位随机口令，写入 `secrets/initial-password.txt` 并在启动日志提示；
+- 已存在账号的数据库**不会**被改写口令。
+
+> 旧版本升级而来的数据库仍保留原有口令，可继续按原账号登录。
 
 ## 核心业务流程
 

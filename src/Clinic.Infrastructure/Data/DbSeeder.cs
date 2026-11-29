@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Clinic.Domain.Entities;
 using Clinic.Domain.Interfaces;
 using Clinic.Shared.Enums;
@@ -13,15 +14,21 @@ namespace Clinic.Infrastructure.Data;
 public static class DbSeeder
 {
     /// <summary>
-    /// 执行种子数据初始化。在 App.OnStartup 中 EnsureCreatedAsync 之后调用。
+    /// 执行种子数据初始化。在 App.OnStartup 中数据库初始化之后调用。
     /// </summary>
-    public static async Task SeedAsync(
+    /// <param name="initialPassword">
+    /// 首次建库时内置账号的初始口令；为 null/空白时生成一次性随机口令。
+    /// 已有用户时忽略该参数（不会改动存量账号口令）。
+    /// </param>
+    /// <returns>实际使用的初始口令（由调用方写入 secrets 并提示）；已有用户时返回 null。</returns>
+    public static async Task<string?> SeedAsync(
         ClinicDbContext db,
         IPasswordHasher passwordHasher,
         IEncryptionService encryptionService,
+        string? initialPassword = null,
         CancellationToken ct = default)
     {
-        await SeedUsersAsync(db, passwordHasher, ct);
+        var seededPassword = await SeedUsersAsync(db, passwordHasher, initialPassword, ct);
         await SeedSamplePatientsAsync(db, encryptionService, ct);
         await SeedSampleDrugsAsync(db, ct);
         // 先保存药品，确保 DrugMaster.Id 已分配，再创建库存批次
@@ -29,23 +36,42 @@ public static class DbSeeder
         await SeedDrugStocksAsync(db, ct);
         await SeedDrugInteractionsAsync(db, ct);
         await db.SaveChangesAsync(ct);
+        return seededPassword;
+    }
+
+    /// <summary>
+    /// 生成 20 位一次性随机口令（大小写字母 + 数字 + 符号），仅用于全新数据库首次播种。
+    /// </summary>
+    public static string GenerateInitialPassword()
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+";
+        var bytes = RandomNumberGenerator.GetBytes(20);
+        var chars = new char[bytes.Length];
+        for (var i = 0; i < bytes.Length; i++)
+            chars[i] = alphabet[bytes[i] % alphabet.Length];
+        return new string(chars);
     }
 
     /// <summary>
     /// 创建默认用户账户。
-    /// admin（医生）/ nurse（护士）/ reader（只读），密码均为 admin123。
-    /// 所有默认账户标记 MustChangePassword = true，首次登录后应立即修改密码。
+    /// admin（医生）/ nurse（护士）/ reader（只读）/ pharmacist（药师）。
+    /// 初始口令来自配置 Seed:InitialPassword；未配置时使用一次性随机口令，避免出厂弱口令。
+    /// 所有默认账户标记 MustChangePassword = true，首次登录后必须修改密码。
     /// </summary>
-    private static async Task SeedUsersAsync(
+    private static async Task<string?> SeedUsersAsync(
         ClinicDbContext db,
         IPasswordHasher passwordHasher,
+        string? initialPassword,
         CancellationToken ct)
     {
         if (await db.SysUsers.AnyAsync(ct))
-            return;
+            return null;
 
         var now = DateTime.UtcNow;
-        var defaultPassword = passwordHasher.Hash("admin123");
+        var seededPassword = string.IsNullOrWhiteSpace(initialPassword)
+            ? GenerateInitialPassword()
+            : initialPassword;
+        var defaultPassword = passwordHasher.Hash(seededPassword);
 
         db.SysUsers.AddRange(
             new SysUser
@@ -89,6 +115,8 @@ public static class DbSeeder
                 CreatedAt = now
             }
         );
+
+        return seededPassword;
     }
 
     /// <summary>

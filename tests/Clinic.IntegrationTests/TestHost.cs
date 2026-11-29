@@ -176,6 +176,9 @@ public class TestHost : IDisposable
                 if (File.Exists(f)) File.Delete(f);
             }
         }
-        catch { }
+        catch (IOException ex)
+        {
+            Console.WriteLine($"[TestHost] 临时数据库清理失败（不影响测试结论）：{ex.Message}");
+        }
     }
 }

@@ -162,7 +162,8 @@ public class InventoryService : IInventoryService
             throw new InvalidOperationException("药品不存在");
 
         var now = _clock.UtcNow;
-        var today = DateOnly.FromDateTime(now.Date);
+        // 效期判定用业务日历日（Web 端按业务时区换算），避免与 UTC 日期偏差一天
+        var today = _clock.BusinessToday;
 
         // P0 修复：出库扣减使用全应用共享库存锁，防止并发导致超卖
         await InventoryLock.Instance.WaitAsync(ct);
@@ -251,7 +252,7 @@ public class InventoryService : IInventoryService
         // P1：权限检查——读取效期预警需 Doctor/Nurse/Readonly 角色
         _permissionChecker.RequireRole(UserRole.Doctor, UserRole.Nurse, UserRole.Readonly, UserRole.Pharmacist);
 
-        var today = DateOnly.FromDateTime(_clock.Now);
+        var today = _clock.BusinessToday;
         var alertThreshold = today.AddDays(ExpiryAlertDays);
 
         var stocks = await _stockRepo.FindAsync(
@@ -378,10 +379,10 @@ public class InventoryService : IInventoryService
         var records = await _drugInRepo.GetAllAsync(ct);
 
         if (fromDate.HasValue)
-            records = records.Where(r => r.ReceivedAt >= fromDate.Value).ToList();
+            records = records.Where(r => r.ReceivedAt >= _clock.ToStorageTime(fromDate.Value)).ToList();
 
         if (toDate.HasValue)
-            records = records.Where(r => r.ReceivedAt < toDate.Value.AddDays(1)).ToList();
+            records = records.Where(r => r.ReceivedAt < _clock.ToStorageTime(toDate.Value.Date.AddDays(1))).ToList();
 
         // 批量获取药品名称
         var drugIds = records.Select(r => r.DrugId).Distinct().ToList();

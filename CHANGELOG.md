@@ -6,6 +6,15 @@
 
 ## [1.3.0] — 2026-09-16
 
+### 质量门禁整改（9 项重大缺陷清零）
+
+- **测试体系**：新增 88 条单元测试（处方服务主链路、收费状态机、库存 FIFO/效期、计价与阻断规则），行覆盖率 1.3% → 64%；新增 `tests/Clinic.WebApiTests`（10 条）覆盖鉴权管线与端点契约，并纳入 `Clinic.Web.sln`
+- **凭证外置**：Web `appsettings.json` 清空连接串/JWT/加密密钥，开发值移入 `appsettings.Development.json`；`docker-compose.yml` 全部改为 `${VAR:?}` 必填环境变量，新增 `web/.env.example`；JWT 密钥缺失或不足 32 字节时启动即失败
+- **TLS**：Nginx 增加 443 SSL 终结点、80→443 永久重定向与 HSTS/CSP/X-Frame-Options 等安全响应头，compose 暴露 443 并挂载 `./certs`
+- **初始口令**：移除 `admin123` 出厂弱口令，改为 `Seed:InitialPassword` 配置或一次性随机口令（写入 `secrets/initial-password.txt`），存量库账号不受影响
+- **数据库迁移**：以 EF Core 迁移替代 `EnsureCreated`（SQLite / PostgreSQL 各一套），新增 `DatabaseInitializer` 对存量库写入迁移基线后增量升级
+- **其他**：版本号统一为 1.3.0；修复 3 处空 catch；`npm audit fix` 清除 `follow-redirects`/`source-map-js`/`vite` 高危漏洞（0 vulnerabilities）
+
 ### 阶段三：个性化配置 + 报表图表化 + 双屏布局 + UI 渲染修复
 
 #### 新增功能（阶段三）

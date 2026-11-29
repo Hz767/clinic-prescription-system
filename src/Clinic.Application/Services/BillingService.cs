@@ -329,15 +329,16 @@ public class BillingService : IBillingService
         // P1：权限检查——读取日报表需 Doctor/Nurse/Readonly 角色
         _permissionChecker.RequireRole(UserRole.Doctor, UserRole.Nurse, UserRole.Readonly, UserRole.Pharmacist);
 
-        // 按 UTC 日期筛选（当天 00:00 ~ 次日 00:00）
-        var dateStart = date.Date;
-        var dateEnd = dateStart.AddDays(1);
+        // 日期区间按“业务日历日”解释，由 IClock.ToStorageTime 换算为与持久化时间戳一致的基准：
+        // WPF/SQLite（本地时间入库）原样返回；Web/PostgreSQL（UTC 入库）按业务时区转 UTC。
+        var dateStart = _clock.ToStorageTime(date.Date);
+        var dateEnd = _clock.ToStorageTime(date.Date.AddDays(1));
 
         var payments = await _paymentRepo.FindAsync(
             p => p.OccurredAt >= dateStart && p.OccurredAt < dateEnd, ct);
 
         if (payments.Count == 0)
-            return new DailyReportDto(dateStart, 0, 0m, 0m, 0m);
+            return new DailyReportDto(date.Date, 0, 0m, 0m, 0m);
 
         // 冲正（退款）记录用于抵减收入：有效收费 = 非冲正合计 - 冲正合计
         var charges = payments.Where(p => !p.IsReversal).ToList();
@@ -356,7 +357,7 @@ public class BillingService : IBillingService
             - reversals.Where(p => p.Method == PaymentMethod.Pos).Sum(p => p.Amount),
             2, MidpointRounding.AwayFromZero);
 
-        return new DailyReportDto(dateStart, prescriptionCount, totalAmount, cashAmount, posAmount);
+        return new DailyReportDto(date.Date, prescriptionCount, totalAmount, cashAmount, posAmount);
     }
 
     public async Task<IReadOnlyList<PaymentRecordDto>> GetPaymentHistoryAsync(
@@ -368,10 +369,10 @@ public class BillingService : IBillingService
         var payments = await _paymentRepo.GetAllAsync(ct);
 
         if (fromDate.HasValue)
-            payments = payments.Where(p => p.OccurredAt >= fromDate.Value).ToList();
+            payments = payments.Where(p => p.OccurredAt >= _clock.ToStorageTime(fromDate.Value)).ToList();
 
         if (toDate.HasValue)
-            payments = payments.Where(p => p.OccurredAt < toDate.Value.AddDays(1)).ToList();
+            payments = payments.Where(p => p.OccurredAt < _clock.ToStorageTime(toDate.Value.Date.AddDays(1))).ToList();
 
         if (payments.Count == 0)
             return [];
@@ -417,8 +418,10 @@ public class BillingService : IBillingService
         // 读取药品销量排行需 Doctor/Nurse/Pharmacist/Readonly 角色
         _permissionChecker.RequireRole(UserRole.Doctor, UserRole.Nurse, UserRole.Pharmacist, UserRole.Readonly);
 
-        var start = fromDate.Date;
-        var end = toDate.Date.AddDays(1);
+        // 成交处方口径：已收费(Paid) 或 已发药(Dispensed)；作废/已退费处方自动排除。
+        // 日期边界同样按业务日历日换算到存储基准（见 IClock.ToStorageTime）。
+        var start = _clock.ToStorageTime(fromDate.Date);
+        var end = _clock.ToStorageTime(toDate.Date.AddDays(1));
 
         // 成交处方口径：已收费(Paid) 或 已发药(Dispensed)；作废/已退费处方自动排除
         var prescriptions = await _prescriptionRepo.FindAsync(

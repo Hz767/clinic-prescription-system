@@ -10,6 +10,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.11" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.10" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.1" />
+    <!-- 与 Npgsql 9.0.4 / Microsoft.EntityFrameworkCore.Design 9.0.4 对齐，避免 CS1705 -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +19,8 @@
     <ProjectReference Include="..\..\..\..\src\Clinic.Domain\Clinic.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Clinic.Application\Clinic.Application.csproj" />
     <ProjectReference Include="..\..\..\..\src\Clinic.Shared\Clinic.Shared.csproj" />
+    <!-- Web 版基础设施（PostgreSQL/加密/仓储），提供 AddInfrastructureWeb -->
+    <ProjectReference Include="..\Clinic.Infrastructure.Web\Clinic.Infrastructure.Web.csproj" />
   </ItemGroup>
 
 </Project>

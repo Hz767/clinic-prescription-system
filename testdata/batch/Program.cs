@@ -57,7 +57,7 @@ public static class Program
             await MigrateP0P1Async(db);
             var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
             var enc = scope.ServiceProvider.GetRequiredService<IEncryptionService>();
-            await DbSeeder.SeedAsync(db, hasher, enc);
+            await DbSeeder.SeedAsync(db, hasher, enc, "admin123");
         }
 
         // 1. 药品目录批量导入

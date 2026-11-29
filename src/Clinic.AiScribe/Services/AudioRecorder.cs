@@ -132,7 +132,11 @@ public class AudioRecorder : IAudioRecorder, IDisposable
         foreach (var session in _sessions.Values)
         {
             try { session.Capture.StopRecording(); session.Writer.Dispose(); }
-            catch { }
+            catch (Exception ex)
+            {
+                // 释放阶段失败不应阻断程序退出，但必须留痕，便于排查录音设备异常
+                _logger.LogWarning(ex, "释放录音会话失败，会话：{SessionId}", session.SessionId);
+            }
         }
         _sessions.Clear();
     }

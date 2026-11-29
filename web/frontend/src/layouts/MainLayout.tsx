@@ -8,6 +8,7 @@ import {
   DashboardOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  SettingOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom'
@@ -24,12 +25,13 @@ const modules = [
   { key: '/inventory', icon: <MedicineBoxOutlined />, label: '库存管理' },
   { key: '/billing', icon: <AuditOutlined />, label: '收费结算' },
   { key: '/reports', icon: <AppstoreOutlined />, label: '经营报表' },
+  { key: '/personality', icon: <SettingOutlined />, label: '医生个性化' },
   { key: '/ai', icon: <DeploymentUnitOutlined />, label: 'AI 辅助' },
 ]
 
 export default function MainLayout() {
   const token = useAuthStore((s) => s.token)
-  const username = useAuthStore((s) => s.username)
+  const user = useAuthStore((s) => s.user)
   const clear = useAuthStore((s) => s.clear)
   const navigate = useNavigate()
   const location = useLocation()
@@ -74,11 +76,16 @@ export default function MainLayout() {
         <Header
           style={{ background: '#fff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
         >
-          <Typography.Text strong>Web 版 · Phase 0 骨架</Typography.Text>
+          <Typography.Text strong>Web 版 · Phase 3 医生个性化</Typography.Text>
           <Space>
             <Tag color="green" icon={<UserOutlined />}>
-              {username ?? '未知用户'}
+              {user?.displayName ?? user?.username ?? '未知用户'}
             </Tag>
+            {user && (
+              <Tag variant="outlined" color={user.role === 'Readonly' ? 'default' : 'processing'}>
+                {user.role === 'Readonly' ? '只读' : user.role === 'Doctor' ? '医生' : user.role === 'Nurse' ? '护士' : user.role}
+              </Tag>
+            )}
             <Button icon={<LogoutOutlined />} onClick={onLogout}>
               退出
             </Button>

@@ -1,17 +1,23 @@
 <Project>
   <PropertyGroup>
     <!-- 版本号管理：主版本.次版本.修订号 -->
-    <VersionPrefix>1.1.0</VersionPrefix>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <InformationalVersion>1.1.0</InformationalVersion>
+    <VersionPrefix>1.3.0</VersionPrefix>
+    <FileVersion>1.3.0.0</FileVersion>
+    <AssemblyVersion>1.3.0.0</AssemblyVersion>
+    <InformationalVersion>1.3.0</InformationalVersion>
     <Authors>陈医生诊所</Authors>
     <Company>陈医生诊所</Company>
     <Product>陈医生诊所处方系统</Product>
     <Copyright>Copyright © 2026 陈医生诊所</Copyright>
-    <!-- 统一 .NET 10 目标框架 -->
+    <!-- 统一 .NET 目标框架 -->
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 静态分析：构建期启用分析器（默认规则集），代码风格规则由 .editorconfig 控制 -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- 依赖版本锁定：生成 packages.lock.json，保证构建可复现（WPF 临时工程除外） -->
+    <RestorePackagesWithLockFile Condition="!$(MSBuildProjectName.EndsWith('_wpftmp'))">true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>

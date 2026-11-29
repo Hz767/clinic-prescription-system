@@ -122,9 +122,10 @@ web/
 - 快捷词库、常用药品套餐、处方模板（随账号云端存储）；
 - Web 多标签/多窗口天然支持"双屏"（药品面板可拖到第二块屏幕的浏览器窗口）。
 
-### Phase 4 — DeepSeek AI Harness（4~7 天）
+### Phase 4 — DeepSeek AI Harness（4~7 天）✅ 已实现（2026-09）
 - 接入 DeepSeek 正式 API + 编排层（详见 §6）；
-- 预审 7 项规则、AI 生成病历、问诊助手在线化。
+- 预审 7 项规则、AI 生成病历、问诊助手在线化；
+- **实际落地**：`web/backend/src/Clinic.Api/Ai/`（`IModelGateway`/`DeepSeekGateway`/`MockGateway`/`AiHarness`/`IPolicyGate`/`IReplayStore`）+ `AiController`；前端 `web/frontend/src/views/AiPage.tsx`（路由 `/ai`）。API Key 经 `secrets/deepseek.key` 注入，未配置时自动降级 Mock；调用留痕写入 `ai_replay` 表。
 
 ### Phase 5 — 部署上线
 - 内网服务器 or 云主机 or Docker Compose（推荐）；

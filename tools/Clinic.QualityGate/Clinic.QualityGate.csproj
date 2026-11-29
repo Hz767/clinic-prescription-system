@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Clinic.QualityGate</AssemblyName>
+    <RootNamespace>Clinic.QualityGate</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- 本工具刻意不加入 Clinic.sln：门禁运行时会构建该解决方案，
+         若自身被同一解决方案引用，构建将因 DLL 占用而失败。 -->
+  </PropertyGroup>
+
+</Project>
